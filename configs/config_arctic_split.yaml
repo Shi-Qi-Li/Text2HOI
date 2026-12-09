@@ -1,0 +1,31 @@
+# Train on the ARCTIC subject split (configs/dataset/arctic_split.yaml).
+# All weights and logs go under outputs/arctic_split/, so the released models in
+# checkpoints/arctic/ are never overwritten or loaded by mistake.
+# Use: python train/<script>.py --config-name config_arctic_split ...
+defaults:
+  - config
+  - override dataset: arctic_split
+  - _self_
+
+project_name: "texthom_arctic_split"
+
+texthom:
+  obj_nfeats: 10
+  save_root: outputs/arctic_split/texthom
+  weight_path: outputs/arctic_split/texthom/model/texthom.pth
+refiner:
+  save_root: outputs/arctic_split/refiner
+  weight_path: outputs/arctic_split/refiner/model/refiner.pth
+seq_cvae:
+  save_root: outputs/arctic_split/seq_cvae
+  weight_path: outputs/arctic_split/seq_cvae/seq_cvae.pth
+contact:
+  save_root: outputs/arctic_split/contact_estimator
+  weight_path: outputs/arctic_split/contact_estimator/contact_estimator.pth
+pointfeat:
+  save_root: outputs/arctic_split/pointfeat
+  weight_path: outputs/arctic_split/pointfeat/pointfeat.pth
+
+hydra:
+  run:
+    dir: outputs/arctic_split/hydra/${now:%Y-%m-%d_%H-%M-%S}

@@ -15,6 +15,7 @@ python train/train_seq_cvae.py \
 # python train/train_seq_cvae.py \
 #        dataset=arctic \
 #        dataset.augm=True \
+#        texthom.obj_nfeats=10 \
 #        hydra.output_subdir=null \
 #        hydra/job_logging=disabled \
 #        hydra/hydra_logging=disabled

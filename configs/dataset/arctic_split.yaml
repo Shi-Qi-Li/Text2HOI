@@ -1,0 +1,22 @@
+# ARCTIC subject split from the authors (https://github.com/JunukCha/Text2HOI/issues/8):
+# train on s01, s02, s04-s09; test on s10 (s03 has no public ground truth).
+# Files are built by preprocess/split_arctic.py. Training reads the train files below.
+name: "arctic" # keep "arctic": the code switches on dataset.name
+root: "data/arctic/downloads/data/raw_seqs"
+obj_root: "data/arctic/downloads/data/meta/object_vtemplates"
+text_root: "data/arctic/downloads/data/description"
+data_path: "data/arctic/split/data_train.npz"
+data_obj_pc_path: "data/arctic/obj.pkl"
+balance_weights_path: "data/arctic/split/balance_weights_train.pkl"
+text_json: "data/arctic/text.json"
+t2l_json: "data/arctic/split/text_length_train.json"
+t2c_json: "data/arctic/split/text_count_train.json"
+test_data_path: "data/arctic/split/data_test.npz"
+test_t2l_json: "data/arctic/split/text_length_test.json"
+test_t2c_json: "data/arctic/split/text_count_test.json"
+flat_hand: False
+max_nframes: 150
+data_ratio: 1
+augm: False
+data_num: 4260
+text_num: 160
