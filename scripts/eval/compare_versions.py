@@ -6,7 +6,7 @@ import argparse
 import json
 import os.path as osp
 
-METRICS = ["Acc_top1", "Acc_top3", "FID", "Diversity", "Multimodality", "IV", "ID", "CR"]
+METRICS = ["Acc_top1", "Acc_top3", "FID", "Diversity", "Multimodality", "Multimodality_IMoS", "IV", "ID", "CR"]
 RUNS = [("ARCTIC only", "outputs/arctic_split/eval"),
         ("ARCTIC only ep275 (ARCTIC samples of it2700)", "outputs/arctic_split_ep275/eval"),
         ("mixed it2700 (same steps)", "outputs/arctic_hoigen_it2700/eval"),
@@ -44,7 +44,8 @@ for stage, title in (("refined", "With refiner"), ("coarse", "Without refiner"))
         lines.append(row(f"{name}, {len(d['files'])} repeats{same}", d["generated"]))
     lines.append("")
 lines.append("Mean ± 95% interval over the repeats. IV cm^3, ID cm, CR %; FID, IV and ID lower is better, accuracy "
-             "higher, Diversity / Multimodality closer to the ground truth.")
+             "higher, Diversity / Multimodality closer to the ground truth. Multimodality_IMoS: as IMoS's code computes it "
+             "(grouped by the classifier's predicted action, divided by all 11 classifier classes).")
 text = "\n".join(lines) + "\n"
 print(text)
 if args.out:

@@ -1,7 +1,8 @@
 """Compute the evaluation metrics of the real test motions (GT) and of the generated repeats.
 
 Text2HOI (Sec. 4.3): Accuracy (top-3; top-1 is also reported), FID, Diversity, Multimodality,
-mean and 95% confidence interval over 20 repeats. The physical realism score (ManipNet) is not
+mean and 95% confidence interval over 20 repeats. Multimodality_IMoS is Multimodality as IMoS's code
+computes it (lib/evaluation/metrics.multimodality_imos). The physical realism score (ManipNet) is not
 implemented. JointHOI: IV (cm^3), ID (cm), CR (%) (lib/evaluation/physics.py).
 
 Usage (after eval/train_action_classifier.py and eval/generate.py):
@@ -29,11 +30,16 @@ from lib.models.object import build_object_model
 from lib.evaluation.data import load_motion_set
 from lib.evaluation.classifier import MotionFeaturizer
 from lib.evaluation.metrics import (
-    topk_accuracy, fid, diversity, multimodality, mean_and_conf_interval,
+    topk_accuracy, fid, diversity, multimodality, multimodality_imos, mean_and_conf_interval,
 )
 from lib.evaluation.physics import PhysicsEvaluator, summarize_physics
 
-METRICS = ["Acc_top1", "Acc_top3", "FID", "Diversity", "Multimodality", "IV", "ID", "CR"]
+METRICS = ["Acc_top1", "Acc_top3", "FID", "Diversity", "Multimodality", "Multimodality_IMoS", "IV", "ID", "CR"]
+
+
+def imos_rng(seed, r):
+    """Own random stream for Multimodality_IMoS, so the other metrics' draws stay as they were."""
+    return np.random.default_rng([seed, r, 1])
 
 
 def physics_metrics(evaluator, motions):
@@ -114,6 +120,9 @@ def main(config):
             "Acc_top1": gt_acc[1], "Acc_top3": gt_acc[3],
             "Diversity": diversity(gt_emb, cfg.diversity_times, rng),
             "Multimodality": multimodality(gt_emb, gt["action_label"], cfg.multimodality_times, rng),
+            "Multimodality_IMoS": multimodality_imos(
+                gt_emb, gt_logits.argmax(1).numpy(), len(featurizer.labels), cfg.multimodality_times,
+                imos_rng(cfg.seed, r)),
         })
     if physics is not None:
         start = time.time()
@@ -141,6 +150,10 @@ def main(config):
             "Diversity": diversity(emb, cfg.diversity_times, rng),
             # each generated motion belongs to the action class of the test motion it was generated for
             "Multimodality": multimodality(emb, gt["action_label"], cfg.multimodality_times, rng),
+            # IMoS's code: grouped by the classifier's predicted class, divided by all its classes
+            "Multimodality_IMoS": multimodality_imos(
+                emb, logits.argmax(1).numpy(), len(featurizer.labels), cfg.multimodality_times,
+                imos_rng(cfg.seed, r)),
         }
         if physics is not None and r < cfg.physics_repeats:
             start = time.time()

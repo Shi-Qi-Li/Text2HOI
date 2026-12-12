@@ -73,6 +73,37 @@ def multimodality(emb, labels, times=20, rng=None):
     return total / (len(classes) * times)
 
 
+def multimodality_imos(emb, pred_labels, num_labels, times=20, rng=None, max_draws=10000):
+    """IMoS's calculate_multimodality_ (src/evaluate/evaluate_statistical_metrics.py), as written there,
+    for numbers comparable with papers that use IMoS's code. It differs from multimodality() in:
+    * motions are grouped by the classifier's PREDICTED class (IMoS's eval.py passes y_pred, the
+      classifier output for each generated motion), not the class they were generated for;
+    * every one of the classifier's num_labels classes has a quota of `times` pairs, and the sum is
+      divided by times * num_labels even when a class never fills its quota (e.g. a class absent from
+      the set), after the loop gives up at max_draws first draws (IMoS's count <= 10000).
+    pred_labels: [N] predicted class indices (argmax of the classifier output). Diversity is the same
+    in IMoS and here (diversity()).
+    """
+    rng = np.random.default_rng() if rng is None else rng
+    emb = torch.as_tensor(emb)
+    pred = np.asarray(pred_labels)
+    n = len(pred)
+    quotas = np.repeat(times, num_labels)
+    total, count = 0.0, 0
+    while np.any(quotas > 0) and count <= max_draws:
+        count += 1
+        first = rng.integers(0, n)
+        label = pred[first]
+        if not quotas[label]:
+            continue
+        second = rng.integers(0, n)
+        while pred[second] != label:
+            second = rng.integers(0, n)
+        quotas[label] -= 1
+        total += (emb[first] - emb[second]).norm().item()
+    return total / (times * num_labels)
+
+
 def mean_and_conf_interval(values):
     """Mean and 95% confidence half-width over repeated runs (1.96 * std / sqrt(n), as in T2M)."""
     values = np.asarray(values, dtype=np.float64)

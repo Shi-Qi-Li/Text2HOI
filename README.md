@@ -180,6 +180,7 @@ source scripts/eval/eval_arctic_split.sh
 | FID ↓ | Fréchet distance between the classifier embeddings of all real and all generated test motions. |
 | Diversity → | Mean embedding distance of 200 random pairs of motions (Action2Motion Eq. 10, as in IMoS). |
 | Multimodality ↑ | Mean embedding distance of 20 random pairs of motions of the same action class, averaged over classes (Action2Motion Eq. 11, as in IMoS). Text2HOI marks it ↑, IMoS → (closer to GT). |
+| Multimodality_IMoS | The same as IMoS's code computes it (`calculate_multimodality_`): motions grouped by the classifier's predicted action instead of the one they were generated for, and divided by all the classifier's classes (11 for ARCTIC) even if fewer occur, so on ARCTIC's s10 split (7 actions) it is lower. Use it to compare with papers that ran IMoS's code. |
 | IV (cm³) ↓ | Interpenetration volume (JointHOI, following LatentHOI): object surface voxels (5 mm) inside the hand, per frame and hand. |
 | ID (cm) ↓ | Interpenetration depth (JointHOI, following LatentHOI): largest distance of a hand vertex inside the object to its surface. |
 | CR (%) → GT | Contact ratio (JointHOI, following BimArt): share of frames where the object moves that have a hand vertex inside or within 5 mm of the object. |
