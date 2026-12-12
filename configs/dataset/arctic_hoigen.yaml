@@ -1,0 +1,22 @@
+# ARCTIC's training split (s01, s02, s04-s09; data/arctic/split) + hoi_gen rows (data/hoigen), mixed by
+# preprocess/hoigen/mix_arctic_hoigen.py into data/arctic_hoigen. The ARCTIC rows are unchanged; the test set is
+# ARCTIC's s10 split, unchanged. See preprocess/hoigen/README.md.
+name: "arctic" # keep "arctic": the code switches on dataset.name (two-part articulated object, 10-D object state)
+root: "data/arctic/downloads/data/raw_seqs"
+obj_root: "data/arctic/downloads/data/meta/object_vtemplates"
+text_root: "data/arctic/downloads/data/description"
+data_path: "data/arctic_hoigen/data_train.npz"
+data_obj_pc_path: "data/arctic_hoigen/obj.pkl"
+balance_weights_path: "data/arctic_hoigen/balance_weights_train.pkl"
+text_json: "data/arctic_hoigen/text.json"
+t2l_json: "data/arctic_hoigen/text_length_train.json"
+t2c_json: "data/arctic_hoigen/text_count_train.json"
+test_data_path: "data/arctic/split/data_test.npz"
+test_t2l_json: "data/arctic/split/text_length_test.json"
+test_t2c_json: "data/arctic/split/text_count_test.json"
+flat_hand: False
+max_nframes: 150
+data_ratio: 1
+augm: False
+data_num: 17871
+text_num: 1814

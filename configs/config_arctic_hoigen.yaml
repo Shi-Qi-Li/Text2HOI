@@ -1,0 +1,38 @@
+# Train on ARCTIC's training split + hoi_gen rows (configs/dataset/arctic_hoigen.yaml, built by
+# preprocess/hoigen/). Same settings as config_arctic_split; all weights and logs go under outputs/arctic_hoigen/,
+# so neither the released models (checkpoints/arctic/) nor the ARCTIC-only split models (outputs/arctic_split/)
+# are overwritten or loaded by mistake.
+# Use: python train/<script>.py --config-name config_arctic_hoigen ...
+defaults:
+  - config
+  - override dataset: arctic_hoigen
+  - _self_
+
+project_name: "texthom_arctic_hoigen"
+
+texthom:
+  obj_nfeats: 10
+  save_root: outputs/arctic_hoigen/texthom
+  weight_path: outputs/arctic_hoigen/texthom/model/texthom.pth
+refiner:
+  save_root: outputs/arctic_hoigen/refiner
+  weight_path: outputs/arctic_hoigen/refiner/model/refiner.pth
+seq_cvae:
+  save_root: outputs/arctic_hoigen/seq_cvae
+  weight_path: outputs/arctic_hoigen/seq_cvae/seq_cvae.pth
+contact:
+  save_root: outputs/arctic_hoigen/contact_estimator
+  weight_path: outputs/arctic_hoigen/contact_estimator/contact_estimator.pth
+pointfeat:
+  save_root: outputs/arctic_hoigen/pointfeat
+  weight_path: outputs/arctic_hoigen/pointfeat/pointfeat.pth
+evaluation:
+  save_root: outputs/arctic_hoigen/eval
+  # The test set is ARCTIC's s10 split, as for config_arctic_split; score with the ARCTIC-only classifier
+  # (trained on ARCTIC's training split) so the two models' numbers are comparable.
+  classifier:
+    weight_path: outputs/arctic_split/eval/classifier/classifier.pth
+
+hydra:
+  run:
+    dir: outputs/arctic_hoigen/hydra/${now:%Y-%m-%d_%H-%M-%S}

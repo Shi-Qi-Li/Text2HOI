@@ -17,6 +17,7 @@ from lib.utils.proc import (
     get_contact_map, 
     pc_normalize, 
     process_dist_map, 
+    process_dist_map_sparse, 
     select_from_groups, 
 )
 
@@ -44,6 +45,9 @@ class SequenceARCTIC(Dataset): # point encoder
         print("Start to read data arctic!!!")
         with np.load(data_path, allow_pickle=True) as data:
             self.object_name = data["object_name"]
+            # Optional: the name of the object in the text when object_name is a point-cloud key that is not
+            # a word (data/arctic_hoigen, see preprocess/hoigen). ARCTIC's own files have no such column.
+            self.text_object = data["text_object"] if "text_object" in data.files else self.object_name
             self.is_lhand = data["is_lhand"]
             self.is_rhand = data["is_rhand"]
             self.action_name = data["action_name"]
@@ -80,7 +84,7 @@ class SequenceARCTIC(Dataset): # point encoder
         
         text = process_text(
             action_name, 
-            object_name, 
+            self.text_object[index], 
             is_lhand, is_rhand,
             self.text_description, 
         )
@@ -111,6 +115,9 @@ class ContactARCTIC(Dataset): # point encoder
         print("Start to read data arctic!!!")
         with np.load(data_path, allow_pickle=True) as data:
             self.object_name = data["object_name"]
+            # Optional: the name of the object in the text when object_name is a point-cloud key that is not
+            # a word (data/arctic_hoigen, see preprocess/hoigen). ARCTIC's own files have no such column.
+            self.text_object = data["text_object"] if "text_object" in data.files else self.object_name
             self.lcov_idx = data["lcov_idx"] # left contact object verts idx
             self.rcov_idx = data["rcov_idx"] # right contact object verts idx
             self.is_lhand = data["is_lhand"]
@@ -142,7 +149,7 @@ class ContactARCTIC(Dataset): # point encoder
         
         text = process_text(
             action_name, 
-            object_name, 
+            self.text_object[index], 
             is_lhand, is_rhand,
             self.text_description, 
         )
@@ -177,9 +184,11 @@ class MotionARCTIC(Dataset):
         max_nframes, 
         data_ratio=1.0, 
         augm=False, 
+        sparse_dist_map=False, # see lib/datasets/datasets.DistMapLoader
         **kwargs
     ):
         super().__init__()
+        self.process_dist_map = process_dist_map_sparse if sparse_dist_map else process_dist_map
 
         self.data_path = data_path
         self.data_obj_pc_path = data_obj_pc_path
@@ -191,6 +200,9 @@ class MotionARCTIC(Dataset):
         print("Start to read data arctic!!!")
         with np.load(data_path, allow_pickle=True) as data:
             self.object_name = data["object_name"]
+            # Optional: the name of the object in the text when object_name is a point-cloud key that is not
+            # a word (data/arctic_hoigen, see preprocess/hoigen). ARCTIC's own files have no such column.
+            self.text_object = data["text_object"] if "text_object" in data.files else self.object_name
             self.x_lhand = data["x_lhand"]
             self.x_rhand = data["x_rhand"]
             self.x_obj = data["x_obj"]
@@ -287,7 +299,7 @@ class MotionARCTIC(Dataset):
         
         text = process_text(
             action_name, 
-            object_name, 
+            self.text_object[index], 
             is_lhand, is_rhand,
             self.text_description, 
         )
@@ -307,7 +319,7 @@ class MotionARCTIC(Dataset):
         lcov_idx = self.lcov_idx[index]
         lchj_idx = self.lchj_idx[index]
         ldist_value = self.ldist_value[index]
-        ldist_map = process_dist_map(
+        ldist_map = self.process_dist_map(
             self.max_nframes, 
             init_frame, lcf_idx, 
             lcov_idx, lchj_idx, 
@@ -318,7 +330,7 @@ class MotionARCTIC(Dataset):
         rcov_idx = self.rcov_idx[index]
         rchj_idx = self.rchj_idx[index]
         rdist_value = self.rdist_value[index]
-        rdist_map = process_dist_map(
+        rdist_map = self.process_dist_map(
             self.max_nframes, 
             init_frame, rcf_idx, 
             rcov_idx, rchj_idx, 

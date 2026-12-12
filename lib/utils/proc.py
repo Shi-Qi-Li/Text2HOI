@@ -28,6 +28,18 @@ def process_dist_map(
         dist_map[cf_idx_moved, cov_idx_selected, chj_idx_selected] = dist_value_selected
     return dist_map
 
+def process_dist_map_sparse(
+    max_nframes, init_frame, 
+    cf_idx, cov_idx, chj_idx, 
+    dist_value, is_hand
+):
+    """Nonzero entries of process_dist_map: (flat index into [max_nframes, 1024, 21], value)."""
+    if not is_hand:
+        return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.float32)
+    sel = np.where((init_frame<=cf_idx) & (cf_idx<init_frame+max_nframes))[0]
+    flat = ((cf_idx[sel]-init_frame).astype(np.int64)*1024+cov_idx[sel])*21+chj_idx[sel]
+    return flat, dist_value[sel].astype(np.float32)
+
 def process_contact_map(
     dist_map, contact_frames
 ):  

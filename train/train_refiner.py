@@ -96,7 +96,8 @@ def main(config):
         "lambda_contact": lambda_contact, 
     }
     nepoch = config.refiner.iteration / (data_config.data_num/data_config.text_num)
-    nepoch = int(np.ceil(nepoch / 50.0) * 50)
+    epoch_multiple = config.get("epoch_multiple", 50) # epochs are rounded up to a multiple of this
+    nepoch = int(np.ceil(nepoch / float(epoch_multiple)) * epoch_multiple)
     with tqdm.tqdm(range(nepoch)) as pbar:
         for epoch in pbar:
             refiner.train()

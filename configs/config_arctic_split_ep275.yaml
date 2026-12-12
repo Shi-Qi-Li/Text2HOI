@@ -1,0 +1,43 @@
+# Control for config_arctic_hoigen_it2700: ARCTIC only, with that version's epochs (12 / 95 / 275 / 36), i.e. the
+# same ARCTIC samples (an epoch draws ~4,260 ARCTIC rows in both) without hoi_gen. The full ARCTIC-only run
+# (config_arctic_split) has 50 / 400 / 1150 / 150 epochs. Everything goes to outputs/arctic_split_ep275/.
+# Train: PREFIX=arctic_split_ scripts/train/train_arctic_hoigen_versions.sh ep275
+defaults:
+  - config
+  - override dataset: arctic_split
+  - _self_
+
+project_name: "texthom_arctic_split_ep275"
+epoch_multiple: 1 # epochs = iteration / (4260 / 160), rounded up to a multiple of this
+
+dataset:
+  sparse_dist_map: True # same batches, less data through the loader (lib/datasets/datasets.DistMapLoader)
+
+texthom:
+  obj_nfeats: 10
+  iteration: 7321
+  save_root: outputs/arctic_split_ep275/texthom
+  weight_path: outputs/arctic_split_ep275/texthom/model/texthom.pth
+refiner:
+  iteration: 958
+  save_root: outputs/arctic_split_ep275/refiner
+  weight_path: outputs/arctic_split_ep275/refiner/model/refiner.pth
+seq_cvae:
+  iteration: 319
+  save_root: outputs/arctic_split_ep275/seq_cvae
+  weight_path: outputs/arctic_split_ep275/seq_cvae/seq_cvae.pth
+contact:
+  iteration: 2529
+  save_root: outputs/arctic_split_ep275/contact_estimator
+  weight_path: outputs/arctic_split_ep275/contact_estimator/contact_estimator.pth
+pointfeat:
+  save_root: outputs/arctic_split_ep275/pointfeat
+  weight_path: outputs/arctic_split_ep275/pointfeat/pointfeat.pth
+evaluation:
+  save_root: outputs/arctic_split_ep275/eval
+  classifier: # the classifier of config_arctic_split, so the numbers compare
+    weight_path: outputs/arctic_split/eval/classifier/classifier.pth
+
+hydra:
+  run:
+    dir: outputs/arctic_split_ep275/hydra/${now:%Y-%m-%d_%H-%M-%S}

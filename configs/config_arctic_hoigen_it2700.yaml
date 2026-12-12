@@ -1,0 +1,43 @@
+# ARCTIC + hoi_gen, version 1: every module gets the optimizer STEPS of the ARCTIC-only split run
+# (seq_cvae 3.3k, contact 26.4k, texthom 75.9k, refiner 9.9k) -> 12 / 95 / 275 / 36 epochs of 279 steps.
+# Data, sampling and test set as config_arctic_hoigen (30000 iterations); everything goes to outputs/arctic_hoigen_it2700/.
+# Train all modules: scripts/train/train_arctic_hoigen_versions.sh it2700
+defaults:
+  - config
+  - override dataset: arctic_hoigen
+  - _self_
+
+project_name: "texthom_arctic_hoigen_it2700"
+epoch_multiple: 1 # the train scripts round the number of epochs up to a multiple of this (default 50)
+
+dataset:
+  sparse_dist_map: True # same batches, less data through the loader (lib/datasets/datasets.DistMapLoader)
+
+texthom:
+  obj_nfeats: 10
+  iteration: 2700
+  save_root: outputs/arctic_hoigen_it2700/texthom
+  weight_path: outputs/arctic_hoigen_it2700/texthom/model/texthom.pth
+refiner:
+  iteration: 350
+  save_root: outputs/arctic_hoigen_it2700/refiner
+  weight_path: outputs/arctic_hoigen_it2700/refiner/model/refiner.pth
+seq_cvae:
+  iteration: 116
+  save_root: outputs/arctic_hoigen_it2700/seq_cvae
+  weight_path: outputs/arctic_hoigen_it2700/seq_cvae/seq_cvae.pth
+contact:
+  iteration: 930
+  save_root: outputs/arctic_hoigen_it2700/contact_estimator
+  weight_path: outputs/arctic_hoigen_it2700/contact_estimator/contact_estimator.pth
+pointfeat:
+  save_root: outputs/arctic_hoigen_it2700/pointfeat
+  weight_path: outputs/arctic_hoigen_it2700/pointfeat/pointfeat.pth
+evaluation:
+  save_root: outputs/arctic_hoigen_it2700/eval
+  classifier: # the ARCTIC-only classifier, so the numbers compare with config_arctic_split
+    weight_path: outputs/arctic_split/eval/classifier/classifier.pth
+
+hydra:
+  run:
+    dir: outputs/arctic_hoigen_it2700/hydra/${now:%Y-%m-%d_%H-%M-%S}
