@@ -1,0 +1,41 @@
+# Evaluation protocol used by eval/*.py (see the Evaluation section of README.md).
+# The test motions are dataset.test_data_path; the classifier is trained on dataset.data_path.
+save_root: outputs/eval/${dataset.name}
+
+classifier:
+  # joints: both hands' 21 joints relative to the first-frame wrist, 126-D, 15 frames
+  #   (Text2HOI's unused helper lib/utils/proc_output.get_action_classifier_input);
+  # params: both hands' MANO translation + 6D rotations, 198-D (JointHOI; they use 30 frames
+  #   for ARCTIC, 135 for GRAB). On the ARCTIC subject split, joints generalizes much better to
+  #   the test subject (s10 top-3 0.96 vs 0.88-0.90).
+  input: joints
+  num_frames: 15
+  hidden_dim: 128
+  num_layers: 2
+  kernel_size: 3
+  lr: 0.0005
+  batch_size: 64
+  epochs: 300
+  val_ratio: 0.1     # share of each (action, object) group of the train split held out for model selection
+  seed: 0
+  weight_path: ${evaluation.save_root}/classifier/classifier.pth
+
+generation:
+  repeats: 20        # Text2HOI: "Experiments are conducted 20 times"
+  start_repeat: 0    # repeat r uses seed + r, so repeats can be split over processes / GPUs
+  seed: 0
+  batch_size: 64
+  use_gt_length: False  # False: motion length from the length predictor (Text2HOI); True: GT length (JointHOI)
+  save_dir: ${evaluation.save_root}/generation
+
+metrics:
+  gen_dir: ${evaluation.generation.save_dir}
+  stage: refined     # refined: full Text2HOI; coarse: without the refiner (Text2HOI* in JointHOI)
+  diversity_times: 200     # S_d of Action2Motion / IMoS
+  multimodality_times: 20  # S_l of Action2Motion / IMoS (pairs per action class)
+  physics: True      # IV / ID / CR (JointHOI)
+  physics_repeats: 20   # number of repeats to compute the (slower) physics metrics on
+  voxel_pitch: 0.005    # m, LatentHOI
+  contact_thresh: 0.005 # m, BimArt / JointHOI
+  seed: 0
+  save_path: ${evaluation.save_root}/metrics_${evaluation.metrics.stage}.json

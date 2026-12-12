@@ -8,6 +8,7 @@ defaults:
   - contact: contact
   - texthom: texthom
   - refiner: refiner
+  - evaluation: evaluation
 project_name: "texthom"
 batch_size: 64 # 64, 512
 shuffle: True

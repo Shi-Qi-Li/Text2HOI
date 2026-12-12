@@ -25,6 +25,8 @@ contact:
 pointfeat:
   save_root: outputs/arctic_split/pointfeat
   weight_path: outputs/arctic_split/pointfeat/pointfeat.pth
+evaluation:
+  save_root: outputs/arctic_split/eval
 
 hydra:
   run:

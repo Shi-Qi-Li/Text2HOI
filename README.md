@@ -158,5 +158,41 @@ source scripts/train/train_texthom.sh
 source scripts/train/train_refiner.sh
 ```
 
+## Evaluation
+Not part of the official release; re-implemented from the paper (Sec. 4.3) and from the public
+code it builds on. Needs a dataset config with a test split (`test_data_path`, e.g. `arctic_split`).
+```
+source scripts/eval/eval_arctic_split.sh
+```
+1. `eval/train_action_classifier.py`: trains the action classifier (the evaluator) on the train
+   split and reports its accuracy on the real test motions (the GT row).
+2. `eval/generate.py`: generates one motion per test motion, 20 times (seed + repeat), with the full
+   pipeline of `demo/demo.py`. The object and hand type come from the test motion, the prompt is a
+   random paraphrase of its text and the length comes from the length predictor
+   (`evaluation.generation.use_gt_length=True` uses the GT length instead). The coarse (before the
+   refiner) and refined motions are both saved.
+3. `eval/evaluate.py`: computes the metrics for GT and for the generated motions (mean ± 95%
+   confidence interval over the repeats) and writes `metrics_<stage>.json`.
+
+| Metric | Definition |
+|---|---|
+| Accuracy (top-1 / top-3) ↑ | Classifier accuracy on the action label (ARCTIC, H2O: verb, 11 classes; GRAB: intent, 29). |
+| FID ↓ | Fréchet distance between the classifier embeddings of all real and all generated test motions. |
+| Diversity → | Mean embedding distance of 200 random pairs of motions (Action2Motion Eq. 10, as in IMoS). |
+| Multimodality ↑ | Mean embedding distance of 20 random pairs of motions of the same action class, averaged over classes (Action2Motion Eq. 11, as in IMoS). Text2HOI marks it ↑, IMoS → (closer to GT). |
+| IV (cm³) ↓ | Interpenetration volume (JointHOI, following LatentHOI): object surface voxels (5 mm) inside the hand, per frame and hand. |
+| ID (cm) ↓ | Interpenetration depth (JointHOI, following LatentHOI): largest distance of a hand vertex inside the object to its surface. |
+| CR (%) → GT | Contact ratio (JointHOI, following BimArt): share of frames where the object moves that have a hand vertex inside or within 5 mm of the object. |
+
+The physical realism score of the paper (ManipNet-based) is not implemented.
+
+Classifier: IMoS's LSTM classifier (2-layer LSTM, hidden 128, Conv1d on the last state, linear head,
+embedding = tanh(·)·0.1) as adapted to two hands by the JointHOI authors
+([issue](https://github.com/smk11602/JointHOI/issues/1)): normalized inputs, Adam (lr 5e-4),
+batch 64. The default input (`evaluation.classifier.input=joints`, 15 frames) is the one prepared by
+`lib/utils/proc_output.get_action_classifier_input` in this repository: both hands' 21 joints
+relative to the first-frame wrist. `input=params num_frames=30` uses JointHOI's input (both hands'
+MANO parameters, 198-D), which on the ARCTIC subject split generalizes poorly to the test subject.
+
 ## For Future Work
 [Text description for Arctic](https://drive.google.com/file/d/18AtaBpQa9Z9pnQTkjObgOHjSSijT59gz/view?usp=sharing).
