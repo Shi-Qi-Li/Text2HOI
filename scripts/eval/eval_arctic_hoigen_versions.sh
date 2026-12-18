@@ -7,7 +7,8 @@
 #   tail -f outputs/arctic_hoigen_it2700/logs/eval.log      # result: outputs/arctic_hoigen_it2700/eval/comparison.md
 #
 # PREFIX=arctic_split_ ... ep275 evaluates the ARCTIC-only control (configs/config_arctic_split_ep275.yaml).
-# Further arguments are hydra overrides for all eval scripts. NOWAIT=1 starts at once, OUT=... changes the folder.
+# Further arguments are hydra overrides for all eval scripts. NOWAIT=1 starts at once, OUT=... changes the folder,
+# EVAL_GPUS="2 3" picks the GPUs instead of the free ones.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 VERSION=${1:?usage: $0 it2700|it11300 [hydra overrides]}; shift
@@ -37,7 +38,7 @@ fi
 # free GPUs: less than 1 GB in use
 free_gpus() { nvidia-smi --query-gpu=index,memory.used --format=csv,noheader,nounits | awk -F', ' '$2 < 1000 {print $1}'; }
 sleep 10
-GPUS=($(free_gpus))
+GPUS=(${EVAL_GPUS:-$(free_gpus)})   # EVAL_GPUS="2 3" uses these GPUs even if they are in use
 while [[ ${#GPUS[@]} == 0 ]]; do note "no free GPU, checking again in 5 min"; sleep 300; GPUS=($(free_gpus)); done
 N=${#GPUS[@]}; if [[ $N -gt $REPEATS ]]; then N=$REPEATS; fi
 

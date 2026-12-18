@@ -1,6 +1,7 @@
 """Checks of the mixed ARCTIC + hoi_gen training set, through Text2HOI's own dataset classes.
 
     CUDA_VISIBLE_DEVICES=3 python preprocess/hoigen/check_arctic_hoigen.py
+    CUDA_VISIBLE_DEVICES=3 python preprocess/hoigen/check_arctic_hoigen.py --dataset configs/dataset/<other mixed set>.yaml
 
 1. ARCTIC rows: for sampled ARCTIC rows, the Sequence / Contact / Motion items of the mixed set equal the items of
    the ARCTIC-only split set (configs/dataset/arctic_split.yaml) exactly, with the same random state.
@@ -19,6 +20,7 @@ ROOT = osp.dirname(osp.dirname(osp.dirname(osp.abspath(__file__))))
 sys.path[:0] = [ROOT]
 os.chdir(ROOT)
 
+import argparse
 import json
 import random
 
@@ -50,7 +52,9 @@ def item(ds, i, seed):
 
 
 def main():
-    mixed_cfg, split_cfg = edict(load_config(MIXED)), edict(load_config(SPLIT))
+    p = argparse.ArgumentParser()
+    p.add_argument("--dataset", default=MIXED, help="the mixed set's dataset config; check.json goes next to its data")
+    mixed_cfg, split_cfg = edict(load_config(p.parse_args().dataset)), edict(load_config(SPLIT))
     out = {}
     with np.load(mixed_cfg.data_path, allow_pickle=True) as d:
         source = d["source"]

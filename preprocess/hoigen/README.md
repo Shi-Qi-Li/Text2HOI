@@ -34,7 +34,8 @@ CUDA_VISIBLE_DEVICES=3 setsid nohup bash scripts/train/train_arctic_hoigen.sh > 
 
 ## Which clips
 
-The 1,457 clips BimArt's converter exported (`/data/lishiqi/BimArt/data/hoigen_raw`, see its
+The 1,457 clips BimArt's converter exported (its 2026-12-06 gravity export, now
+`/data/lishiqi/BimArt/data/hoigen_raw_gravity_before_20261211`, see its
 `preprocess/hoigen/README.md`): exactly one moving joint, revolute or continuous (aoc 782, articraft 415, artiverse
 225, physag3d 35; 309 prismatic and 7 mimic clips are out). That is the object Text2HOI's ARCTIC code handles: a
 two-part template whose top part turns about the template's z axis (`lib/utils/data.process_obj_result`), posed by
@@ -122,6 +123,49 @@ ARCTIC 30); verbs grasp 5,285, open 1,956, adjust 1,173, close 1,090, squeeze 83
 * Contact: every hand of every hoi_gen row comes within 2 cm of the object (recomputed from the stored row).
 * Sampling share of 200k draws as intended (0.236 vs 0.238).
 
+## The 2026-12-12 data (tried, then dropped)
+
+`data/hoigen` and `data/arctic_hoigen` come from BimArt's 2026-12-06 gravity export, which BimArt now keeps as
+`/data/lishiqi/BimArt/data/hoigen_raw_gravity_before_20261211` (`convert_hoigen.py`'s default; checked: all 1,457
+objects of `data/hoigen/obj.pkl` equal its template points). In that export "closed" is the joint limit nearest the
+pose a clip starts in. BimArt re-exported `hoigen_raw` on 2026-12-12 with the closed side read from the shape. On
+2026-12-15 the hoi_gen data was rebuilt from it (`data/hoigen_20261212`, `data/arctic_hoigen_20261212`, 13,612 +
+4,260 rows, 1,814 prompts, all checks passed) and `it11300` was trained on it (same epochs). It scored lower (table
+below: top-1 0.829 vs 0.866), so on 2026-12-18 the user went back to the previous data: the new data and its configs
+were deleted; the trained model and its evaluation are in `outputs/arctic_hoigen_20261212_it11300/`. To rebuild it:
+`convert_hoigen.py --bimart_raw /data/lishiqi/BimArt/data/hoigen_raw --out_dir ...`, then `mix_arctic_hoigen.py
+--hoigen_dir ... --out_dir ...` (data_num 17,872, text_num 1,814).
+
+What differed (old vs new):
+
+* Rows: the same 13,611 rows in the same order (clip, frames, verb, hands, prompt), plus "Grasp grill with both hands."
+  (dropped in the old data because a hand never came within 2 cm of the old point sample). Same verb labels (they come
+  from the notes and the shape, not the frame). Hands and object translation identical (up to a 9.4e-6 m shift of the
+  world offset). Object rotation differed in 3,135 rows, the angle in 4,545.
+* Definitions (BimArt export.template_frame; the rest of the conversion is the same code): the template frame's origin
+  is on the hinge, z along it, and its turn about z is fixed by the world at rest (horizontal hinges y = up, vertical
+  hinges x = toward the person) in both versions. The angle is `sigma (q - q_ref)` and the template shows the object
+  at angle 0. What changed is how "closed" is picked, which sets `q_ref` and, for horizontal hinges, `sigma` (the sign
+  of z): before, the joint limit nearest the clip's first pose, with the angle increasing away from it; now the side
+  where the moving and the fixed part come closest (`hoigen_utils.opening_sign`, over the angles the clip visits),
+  so a positive angle opens and angle 0 is the closed pose. Vertical hinges keep z up, only `q_ref` moves; parts
+  without a closed side get z to the person's right.
+* Per clip: 931 unchanged; 362 turned 180 deg about the template's y axis (z reversed with up fixed), 357 of them with
+  angle 0 moved too (141 of 258 laptops); 164 with the same axes and angle 0 moved (159 vertical hinges, 33 scissors,
+  20 pliers).
+* Object points (`obj.pkl`): BimArt's 4,000 surface samples are the same points in 1,363 templates (935 only turned,
+  3e-15 m; 428 with the moving part drawn at the new angle 0) and resampled in 94, as its README says. 934 objects
+  keep the same 1,024 point indices and their posed points in the world equal the old ones (9.4e-6 m, the offset);
+  in the other 523 farthest-point sampling picks other points (moving part elsewhere in the template, new samples,
+  or float rounding in the turned frame). On every row of those, the new posed points lie on the old posed object
+  (worst 1.1 cm, 1.35 times that object's sample spacing). Contact indices are unchanged in 8,837 rows (the objects
+  with the same indices).
+* Opening direction: open / unfold / extend rows whose angle increases, and close / fold / retract rows whose angle
+  decreases, 54.5% -> 72.7% (laptops 37.3% -> 86.9%). ARCTIC's training rows: 100% for every object. Of the new
+  rows, horizontal hinges with a closed side are at 92.0%, while vertical hinges (BimArt points z up there, as ARCTIC
+  does, whichever side the door hangs on) are at 37.2% (1,105 rows) and parts without a closed side at 46.3% (190
+  rows).
+
 ## Training
 
 Text2HOI trains for `iteration / (data_num / text_num)` epochs, i.e. `iteration` samples per prompt on average
@@ -191,10 +235,17 @@ Full tables, also without the refiner: `outputs/<run>/eval/comparison.md` (`scri
 | mixed `it11300` | 1x | 0.866 | 0.941 | 0.032 | 9.17 | 0.619 | 94.7 |
 | ARCTIC only `ep275` (control) | 0.24x | 0.699 | 0.910 | 0.058 | 9.69 | 0.631 | 89.2 |
 | mixed `it2700` | 0.24x | 0.679 | 0.862 | 0.047 | 6.35 | 0.523 | 85.9 |
+| mixed `it11300` on the dropped 2026-12-12 data | 1x | 0.829 | 0.939 | 0.037 | 7.53 | 0.559 | 91.1 |
 
 * At equal ARCTIC samples, hoi_gen raises accuracy (top-1 +0.026 paired over the test motions, 95% interval
   +0.007..+0.046; open 0.84 -> 0.91, capsule machine 0.57 -> 0.87, notebook 0.64 -> 0.77) and leaves FID and contact
   unchanged, but penetration (IV) is higher; place, phone and scissors get worse.
 * With a quarter of the ARCTIC samples the accuracy drop comes from the missing ARCTIC data (control), and hoi_gen
   lowers IV and FID but also contact and top-3 accuracy.
+* The 2026-12-12 data (opening direction fixed, otherwise the same rows; 2026-12-17) loses the accuracy gain: top-1
+  -0.037 vs `it11300` on the old data (paired, 95% -0.057..-0.018), -0.011 vs ARCTIC only (-0.034..+0.011); top-3
+  unchanged. Lower IV (7.53 vs 9.17) and ID come with less contact (CR 91.1 vs 94.7; ground truth 94.5); FID 0.037 vs
+  0.032. Per object vs the old data: scissors 0.59 -> 0.31 ("cut", 13 motions), capsule machine 0.87 -> 0.73, phone
+  0.80 -> 0.70, notebook 0.77 -> 0.69, mixer 0.88 -> 0.96; laptop 0.98 -> 0.99. One training run each
+  (`outputs/arctic_hoigen_20261212_it11300/eval/`, `accuracy_breakdown_refined.json`).
 

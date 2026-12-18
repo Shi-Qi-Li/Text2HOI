@@ -4,7 +4,7 @@ Run from the repo root in the `text2hoi` env, on one GPU (as preprocessing_arcti
 
     CUDA_VISIBLE_DEVICES=3 python preprocess/hoigen/convert_hoigen.py --workers 32
 
-Which clips: the 1,457 hoi_gen clips BimArt's converter exported (/data/lishiqi/BimArt/data/hoigen_raw,
+Which clips: the 1,457 hoi_gen clips BimArt's converter exported (BIMART_RAW below,
 preprocess/hoigen/export.py there): exactly one moving object joint, revolute or continuous. That is the object
 Text2HOI's ARCTIC code knows: a two-part template whose top part turns about the template's z axis through its
 origin (lib/utils/data.process_obj_result), posed by [translation, rot6d, angle] per frame.
@@ -60,7 +60,10 @@ from scipy.spatial.transform import Rotation as R
 
 import hoigen_segments as hs
 
-BIMART_RAW = "/data/lishiqi/BimArt/data/hoigen_raw"
+# BimArt's 2026-12-06 gravity export, which data/hoigen was built from (BimArt renamed it when it re-exported
+# data/hoigen_raw on 2026-12-12 with a new opening-direction rule; data built from that one was tried and dropped,
+# see README.md)
+BIMART_RAW = "/data/lishiqi/BimArt/data/hoigen_raw_gravity_before_20261211"
 CATALOG = "/data/lishiqi/art/hoi_gen/_DATA/catalog.jsonl"
 ARCTIC_TRAIN = "data/arctic/split/data_train.npz"
 A_WORLD = R.from_euler("x", 90, degrees=True).as_matrix()  # BimArt export.WORLDS["arctic"]
